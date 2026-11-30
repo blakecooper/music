@@ -43,6 +43,30 @@ function forceDownload(url, filename) {
     });
 }
 
+// Play count helper
+const SUPABASE_URL = 'https://ssrasaabnbcplknzbuxr.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_BYZZdegssemJlELfoXcgVA_93soLUHY';
+
+const supabaseClient = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+let trackedCurrentSession = false;
+
+async function recordSongPlay(albumName, trackName) {
+  if (!supabaseClient || trackedCurrentSession) return;
+  trackedCurrentSession = true;
+
+  const { error } = await supabaseClient.rpc('increment_song_play', {
+    p_album_name: albumName,
+    p_track_name: trackName
+  });
+
+  if (error) {
+    console.error('Supabase play tracking error:', error.message);
+  }
+}
+
 // Dynamic Tracklist Renderer
 function renderAlbum(albumData) {
   albumTitleEl.textContent = albumData.name;
