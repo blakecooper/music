@@ -209,8 +209,7 @@ function togglePlayTrack(track, index, rowEl) {
         recordSongPlay(music[0].name, track.name);
       }
     }
-  });
-}
+  })
 
 // Update Play/Pause UI across track row and main control bar
 function updatePlayStateUI(rowEl, isPlaying) {
