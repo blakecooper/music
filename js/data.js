@@ -3,7 +3,7 @@ const music = [
     name: "Get Home Safe (wip)",
     year: "2025-2026",
     tracklist: [
-      { name: "Get Home Safe", src: "assets/audio/Houseplant.mp3", length: "4:30" }
+      { name: "Get Home Safe", src: "assets/audio/Houseplant.mp3", length: "4:30" },
       { name: "Houseplant", src: "assets/audio/Houseplant.mp3", length: "4:30" },
       { name: "You Are Forgiven", src: "assets/audio/Blue and Gray.mp3", length: "4:30" },
       { name: "What You'll Say", src: "assets/audio/Ten Minutes Early.mp3", length: "4:30" },
