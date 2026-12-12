@@ -181,6 +181,7 @@ function togglePlayTrack(track, index, rowEl) {
   // Activate new track
   currentTrackIndex = index;
   currentActiveRow = rowEl;
+  trackedCurrentSession = false;
   rowEl.classList.add('active');
 
   // Auto-scroll track list to show currently playing track
@@ -191,8 +192,24 @@ function togglePlayTrack(track, index, rowEl) {
   updatePlayStateUI(rowEl, true);
 
   if (typeof music !== 'undefined' && music.length > 0) {
-    updateMediaSession(track, music[0]);
+      updateMediaSession(track, music[0]);
+    }
   }
+
+  audioL.addEventListener('playing', () => {
+    if (
+      currentTrackIndex !== null &&
+      !trackedCurrentSession &&
+      audioL.currentTime < 1 &&
+      typeof music !== 'undefined' &&
+      music.length > 0
+    ) {
+      const track = music[0].tracklist[currentTrackIndex];
+      if (track) {
+        recordSongPlay(music[0].name, track.name);
+      }
+    }
+  });
 }
 
 // Update Play/Pause UI across track row and main control bar
