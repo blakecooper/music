@@ -21,28 +21,6 @@ function formatTime(seconds, isNegative = false) {
   return `${isNegative ? '-' : ''}${mins}:${formattedSecs}`;
 }
 
-// Utility: Force file download using Blob fetch
-function forceDownload(url, filename) {
-  fetch(url)
-    .then(res => {
-      if (!res.ok) throw new Error('Network response was not ok');
-      return res.blob();
-    })
-    .then(blob => {
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = "assets/Get Home Safe.zip"; //blobUrl;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(blobUrl);
-    })
-    .catch(err => {
-      console.error('Download failed:', err);
-    });
-}
-
 // Play count helper
 const SUPABASE_URL = 'https://ssrasaabnbcplknzbuxr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_BYZZdegssemJlELfoXcgVA_93soLUHY';
@@ -71,16 +49,8 @@ async function recordSongPlay(albumName, trackName) {
 function renderAlbum(albumData) {
   albumTitleEl.textContent = albumData.name;
   
-  // Render year and album ZIP download link
-  const zipFilename = `Get Home Safe.zip`;// `${albumData.name}.zip`;
-  const zipPath = `assets/${zipFilename}`;
-  albumYearEl.innerHTML = `${albumData.year} &bull; <a href="https://drive.google.com/file/d/1hG3akTY3JsAq3J4WBVtA6ei3HL6dyCVi/view?usp=sharing" class="album-download-link">Download</a>`;
-
-  const albumDownloadLink = albumYearEl.querySelector('.album-download-link');
-  albumDownloadLink.addEventListener('click', (e) => {
-    e.preventDefault();
-    forceDownload(zipPath, zipFilename);
-  });
+  // Render year and static Google Drive album download link
+  albumYearEl.innerHTML = `${albumData.year} &bull; <a href="https://drive.google.com/file/d/1hG3akTY3JsAq3J4WBVtA6ei3HL6dyCVi/view?usp=sharing" class="album-download-link" target="_blank" rel="noopener noreferrer">Download</a>`;
 
   tracklistEl.innerHTML = '';
 
@@ -97,7 +67,6 @@ function renderAlbum(albumData) {
         <div class="track-info">
           <span class="track-title-num">${index + 1}. ${track.name}</span>
           <span class="track-length">${track.length}</span>
-          <a class="download-link" title="Download track"> Download</a>
         </div>
       </div>
       <div class="progress-wrapper">
@@ -114,15 +83,6 @@ function renderAlbum(albumData) {
     // Event Listener: Play/Pause Button
     const playBtn = li.querySelector('.play-btn');
     playBtn.addEventListener('click', () => togglePlayTrack(track, index, li));
-
-    // Event Listener: Download Link
-    const downloadLink = li.querySelector('.download-link');
-    downloadLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const safeName = `${track.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.mp3`;
-      forceDownload(track.src, safeName);
-    });
 
     // Event Listener: Clickable Progress Bar for Seeking
     const progressContainer = li.querySelector('.progress-container');
@@ -192,144 +152,13 @@ function togglePlayTrack(track, index, rowEl) {
   updatePlayStateUI(rowEl, true);
 
   if (typeof music !== 'undefined' && music.length > 0) {
-      updateMediaSession(track, music[0]);
-    }
-  }
-
-  audioL.addEventListener('playing', () => {
-    if (
-      currentTrackIndex !== null &&
-      !trackedCurrentSession &&
-      audioL.currentTime < 1 &&
-      typeof music !== 'undefined' &&
-      music.length > 0
-    ) {
-      const track = music[0].tracklist[currentTrackIndex];
-      if (track) {
-        recordSongPlay(music[0].name, track.name);
-      }
-    }
-  })
-
-// Update Play/Pause UI across track row and main control bar
-function updatePlayStateUI(rowEl, isPlaying) {
-  const icon = rowEl.querySelector('.play-icon');
-  if (isPlaying) {
-    icon.innerHTML = '&#10074;&#10074;';
-    mainPlayIcon.innerHTML = '&#10074;&#10074;';
-  } else {
-    icon.innerHTML = '&#9654;';
-    mainPlayIcon.innerHTML = '&#9654;';
+    updateMediaSession(track, music[0]);
   }
 }
 
-// Reset Progress UI
-function resetRowProgress(rowEl) {
-  const progressBar = rowEl.querySelector('.progress-bar');
-  const timeCurrent = rowEl.querySelector('.time-current');
-  const timeRemaining = rowEl.querySelector('.time-remaining');
-  progressBar.style.width = '0%';
-  timeCurrent.textContent = '0:00';
-  timeRemaining.textContent = '-0:00';
-}
-
-// Global Audio Progress Event Listeners
-audioL.addEventListener('timeupdate', () => {
-  if (!currentActiveRow || isNaN(audioL.duration)) return;
-
-  const current = audioL.currentTime;
-  const total = audioL.duration;
-  const remaining = total - current;
-  const percentage = (current / total) * 100;
-
-  const progressBar = currentActiveRow.querySelector('.progress-bar');
-  const timeCurrent = currentActiveRow.querySelector('.time-current');
-  const timeRemaining = currentActiveRow.querySelector('.time-remaining');
-
-  progressBar.style.width = `${percentage}%`;
-  timeCurrent.textContent = formatTime(current);
-  timeRemaining.textContent = formatTime(remaining, true);
-});
-
-// Automatic progression on track end (stops at the end of the album)
-audioL.addEventListener('ended', () => {
-  if (currentTrackIndex !== null && typeof music !== 'undefined') {
-    const nextIndex = currentTrackIndex + 1;
-    const trackList = music[0].tracklist;
-    
-    if (nextIndex < trackList.length) {
-      const nextRow = tracklistEl.children[nextIndex];
-      togglePlayTrack(trackList[nextIndex], nextIndex, nextRow);
-    } else {
-      // Reached the end of the album: stop playback and reset
-      if (currentActiveRow) {
-        updatePlayStateUI(currentActiveRow, false);
-        resetRowProgress(currentActiveRow);
-      }
-      currentTrackIndex = null;
-      currentActiveRow = null;
-      mainPlayIcon.innerHTML = '&#9654;';
-    }
-  }
-});
-
-// Main Play/Pause Button Controls
-mainPlayBtn.addEventListener('click', () => {
-  if (typeof music === 'undefined' || music.length === 0) return;
-
-  const trackList = music[0].tracklist;
-  if (currentTrackIndex === null) {
-    togglePlayTrack(trackList[0], 0, tracklistEl.children[0]);
-  } else {
-    if (audioL.paused) {
-      audioL.play();
-      updatePlayStateUI(currentActiveRow, true);
-    } else {
-      audioL.pause();
-      updatePlayStateUI(currentActiveRow, false);
-    }
-  }
-});
-
-// Previous Track Button Control
-prevBtn.addEventListener('click', () => {
-  if (typeof music === 'undefined' || music.length === 0) return;
-  const trackList = music[0].tracklist;
-  
-  let targetIndex = currentTrackIndex !== null ? currentTrackIndex - 1 : 0;
-  if (targetIndex < 0) targetIndex = trackList.length - 1;
-
-  const targetRow = tracklistEl.children[targetIndex];
-  togglePlayTrack(trackList[targetIndex], targetIndex, targetRow);
-});
-
-// Next Track Button Control (stops working / halts playback on the last song)
-nextBtn.addEventListener('click', () => {
-  if (typeof music === 'undefined' || music.length === 0) return;
-  const trackList = music[0].tracklist;
-  if (currentTrackIndex === null) return;
-  
-  const targetIndex = currentTrackIndex + 1;
-  if (targetIndex >= trackList.length) {
-    audioL.pause();
-    audioL.currentTime = 0;
-    if (currentActiveRow) {
-      updatePlayStateUI(currentActiveRow, false);
-      resetRowProgress(currentActiveRow);
-    }
-    currentTrackIndex = null;
-    currentActiveRow = null;
-    mainPlayIcon.innerHTML = '&#9654;';
-    return;
-  }
-
-  const targetRow = tracklistEl.children[targetIndex];
-  togglePlayTrack(trackList[targetIndex], targetIndex, targetRow);
-});
-
-// Initialize App
-document.addEventListener('DOMContentLoaded', () => {
-  if (typeof music !== 'undefined' && music.length > 0) {
-    renderAlbum(music[0]);
-  }
-});
+audioL.addEventListener('playing', () => {
+  if (
+    currentTrackIndex !== null &&
+    !trackedCurrentSession &&
+    audioL.currentTime < 1 &&
+    typeof
