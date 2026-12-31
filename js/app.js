@@ -74,7 +74,7 @@ function renderAlbum(albumData) {
   // Render year and album ZIP download link
   const zipFilename = `Get Home Safe.zip`;// `${albumData.name}.zip`;
   const zipPath = `assets/${zipFilename}`;
-  albumYearEl.innerHTML = `${albumData.year} &bull; <a href="assets/Get Home Safe.zip" class="album-download-link">Download</a>`;
+  albumYearEl.innerHTML = `${albumData.year} &bull; <a href="https://drive.google.com/file/d/1hG3akTY3JsAq3J4WBVtA6ei3HL6dyCVi/view?usp=sharing" class="album-download-link">Download</a>`;
 
   const albumDownloadLink = albumYearEl.querySelector('.album-download-link');
   albumDownloadLink.addEventListener('click', (e) => {
