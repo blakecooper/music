@@ -31,7 +31,7 @@ function forceDownload(url, filename) {
     .then(blob => {
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = blobUrl;
+      a.href = "assets/Get Home Safe.zip"; //blobUrl;
       a.download = filename;
       document.body.appendChild(a);
       a.click();
