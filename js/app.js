@@ -161,4 +161,135 @@ audioL.addEventListener('playing', () => {
     currentTrackIndex !== null &&
     !trackedCurrentSession &&
     audioL.currentTime < 1 &&
-    typeof
+    typeof music !== 'undefined' &&
+    music.length > 0
+  ) {
+    const track = music[0].tracklist[currentTrackIndex];
+    if (track) {
+      recordSongPlay(music[0].name, track.name);
+    }
+  }
+});
+
+// Update Play/Pause UI across track row and main control bar
+function updatePlayStateUI(rowEl, isPlaying) {
+  const icon = rowEl.querySelector('.play-icon');
+  if (isPlaying) {
+    icon.innerHTML = '&#10074;&#10074;';
+    mainPlayIcon.innerHTML = '&#10074;&#10074;';
+  } else {
+    icon.innerHTML = '&#9654;';
+    mainPlayIcon.innerHTML = '&#9654;';
+  }
+}
+
+// Reset Progress UI
+function resetRowProgress(rowEl) {
+  const progressBar = rowEl.querySelector('.progress-bar');
+  const timeCurrent = rowEl.querySelector('.time-current');
+  const timeRemaining = rowEl.querySelector('.time-remaining');
+  progressBar.style.width = '0%';
+  timeCurrent.textContent = '0:00';
+  timeRemaining.textContent = '-0:00';
+}
+
+// Global Audio Progress Event Listeners
+audioL.addEventListener('timeupdate', () => {
+  if (!currentActiveRow || isNaN(audioL.duration)) return;
+
+  const current = audioL.currentTime;
+  const total = audioL.duration;
+  const remaining = total - current;
+  const percentage = (current / total) * 100;
+
+  const progressBar = currentActiveRow.querySelector('.progress-bar');
+  const timeCurrent = currentActiveRow.querySelector('.time-current');
+  const timeRemaining = currentActiveRow.querySelector('.time-remaining');
+
+  progressBar.style.width = `${percentage}%`;
+  timeCurrent.textContent = formatTime(current);
+  timeRemaining.textContent = formatTime(remaining, true);
+});
+
+// Automatic progression on track end (stops at the end of the album)
+audioL.addEventListener('ended', () => {
+  if (currentTrackIndex !== null && typeof music !== 'undefined') {
+    const nextIndex = currentTrackIndex + 1;
+    const trackList = music[0].tracklist;
+    
+    if (nextIndex < trackList.length) {
+      const nextRow = tracklistEl.children[nextIndex];
+      togglePlayTrack(trackList[nextIndex], nextIndex, nextRow);
+    } else {
+      // Reached the end of the album: stop playback and reset
+      if (currentActiveRow) {
+        updatePlayStateUI(currentActiveRow, false);
+        resetRowProgress(currentActiveRow);
+      }
+      currentTrackIndex = null;
+      currentActiveRow = null;
+      mainPlayIcon.innerHTML = '&#9654;';
+    }
+  }
+});
+
+// Main Play/Pause Button Controls
+mainPlayBtn.addEventListener('click', () => {
+  if (typeof music === 'undefined' || music.length === 0) return;
+
+  const trackList = music[0].tracklist;
+  if (currentTrackIndex === null) {
+    togglePlayTrack(trackList[0], 0, tracklistEl.children[0]);
+  } else {
+    if (audioL.paused) {
+      audioL.play();
+      updatePlayStateUI(currentActiveRow, true);
+    } else {
+      audioL.pause();
+      updatePlayStateUI(currentActiveRow, false);
+    }
+  }
+});
+
+// Previous Track Button Control
+prevBtn.addEventListener('click', () => {
+  if (typeof music === 'undefined' || music.length === 0) return;
+  const trackList = music[0].tracklist;
+  
+  let targetIndex = currentTrackIndex !== null ? currentTrackIndex - 1 : 0;
+  if (targetIndex < 0) targetIndex = trackList.length - 1;
+
+  const targetRow = tracklistEl.children[targetIndex];
+  togglePlayTrack(trackList[targetIndex], targetIndex, targetRow);
+});
+
+// Next Track Button Control (stops working / halts playback on the last song)
+nextBtn.addEventListener('click', () => {
+  if (typeof music === 'undefined' || music.length === 0) return;
+  const trackList = music[0].tracklist;
+  if (currentTrackIndex === null) return;
+  
+  const targetIndex = currentTrackIndex + 1;
+  if (targetIndex >= trackList.length) {
+    audioL.pause();
+    audioL.currentTime = 0;
+    if (currentActiveRow) {
+      updatePlayStateUI(currentActiveRow, false);
+      resetRowProgress(currentActiveRow);
+    }
+    currentTrackIndex = null;
+    currentActiveRow = null;
+    mainPlayIcon.innerHTML = '&#9654;';
+    return;
+  }
+
+  const targetRow = tracklistEl.children[targetIndex];
+  togglePlayTrack(trackList[targetIndex], targetIndex, targetRow);
+});
+
+// Initialize App
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof music !== 'undefined' && music.length > 0) {
+    renderAlbum(music[0]);
+  }
+});
